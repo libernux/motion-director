@@ -85,9 +85,24 @@ Type `/motion-director <command>` followed by your request.
 | `build` | write or change scenes | `/motion-director build` the cut at 5 s feels abrupt |
 | `score` | music and sound marks cut to the picture | `/motion-director score` the intro is too quiet |
 | `verify` | check, render, inspect and report | `/motion-director verify` |
+| `library` | browse and organize the produced videos in folders | `/motion-director library videos` |
 
 Each stage reads what the earlier ones left in the project folder, so any of them can run alone on an
 existing project.
+
+## The video library
+
+Once a few videos exist, `library` opens a local panel that lists every project in a directory (its latest
+render with inline playback and download, poster, contact sheet, the brief's message and length, a status)
+and lets you organize them into folders by drag and drop, with folder create, rename and delete. The only
+thing it writes is `<dir>/library.json`, so the organization can be committed with the videos.
+
+```bash
+bun ~/.claude/skills/motion-director/scripts/library/serve.mjs videos   # from the repo that keeps videos/
+```
+
+It prints `http://localhost:4747` and opens it (`--port`, `--no-open`). The scan is read-only and the
+media route only serves files inside that directory.
 
 ## Writing a good request
 

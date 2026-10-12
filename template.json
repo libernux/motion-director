@@ -38,6 +38,11 @@
       "name": "verify",
       "description": "Run the gates (lint, snapshots, check, render, frames, loudness) and write the delivery report.",
       "skill": "workflows/verify/SKILL.md"
+    },
+    {
+      "name": "library",
+      "description": "Open the local video library: every produced project with its render, poster and brief, organized into folders by drag and drop (library.json).",
+      "skill": "workflows/library/SKILL.md"
     }
   ]
 }

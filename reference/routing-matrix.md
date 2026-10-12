@@ -12,6 +12,7 @@ stages, runnable alone when a project folder already holds the earlier artifacts
 | "Build the scenes", "add a scene", "fix the handoff at 5 s" | `build` | `/motion-director build` | spine + design | `compositions/*.html`, `index.html` |
 | "Add music", "the sound is too quiet there", "cut the music to the picture" | `score` | `/motion-director score` | spine | `scripts/synth-score.mjs`, `assets/audio/score.wav`, SFX slots |
 | "Check it", "render it", "is it ready?" | `verify` | `/motion-director verify` | the project | check logs, sheets, MP4, poster, report |
+| "Organize the videos", "open the library", "put the showreels in a folder" | `library` | `/motion-director library videos` | a directory of projects | `library.json` (folders, placements, notes, status) |
 
 ## Tie-breakers
 

@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Video library</title>
+    <style>
+      /* Layout: a folder rail on the left (drop targets), a card grid on the right; one column on phones. */
+      :root {
+        --bg: #f7f8fb; --panel: #ffffff; --panel-2: #f1f3f8; --fg: #0e1420; --muted: #5b6372; --line: #e3e5ea;
+        --accent: #2f5ce0; --accent-soft: #e6ecfc; --on-accent: #ffffff; --ok: #15a46c; --ok-soft: #e3f6ee;
+        --warn: #b7791f; --warn-soft: #fbf1dc; --danger: #c53d3d;
+        --shadow: 0 1px 0 rgba(14, 20, 32, 0.04), 0 10px 30px rgba(14, 20, 32, 0.08);
+        --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #080a0f; --panel: #11151d; --panel-2: #181d27; --fg: #eaeef7; --muted: #9aa3b5; --line: #262c38;
+          --accent: #5b8cff; --accent-soft: #1a2746; --on-accent: #0b1020; --ok: #3ccf8e; --ok-soft: #12302a;
+          --warn: #e2b24a; --warn-soft: #332a14; --danger: #ef6b6b;
+          --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 10px 30px rgba(0, 0, 0, 0.45); color-scheme: dark;
+        }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px; line-height: 1.45; }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .wrap { max-width: 1320px; margin: 0 auto; padding-inline: 16px; padding-block: 20px 48px; }
+      header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+      .brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex-wrap: wrap; }
+      .brand h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+      .brand .sub { color: var(--muted); font-size: 13px; font-family: var(--font-mono); overflow-wrap: anywhere; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      .btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font-weight: 600; font-size: 14px; white-space: nowrap; }
+      .btn:hover { border-color: var(--accent); }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+      .btn.danger { color: var(--danger); }
+      .btn.sm { height: 30px; padding: 0 10px; font-size: 13px; border-radius: 7px; }
+      .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+      .btn.ghost:hover { background: var(--panel-2); color: var(--fg); }
+      .btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .layout { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 20px; align-items: start; }
+      @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+      aside.rail { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; position: sticky; top: 12px; }
+      @media (max-width: 760px) { aside.rail { position: static; } }
+      .rail-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 10px; }
+      .rail-head h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+      .folders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+      .folder { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; border: 1px dashed transparent; min-width: 0; }
+      .folder:hover { background: var(--panel-2); }
+      .folder.active { background: var(--accent-soft); color: var(--accent); }
+      .folder.over { border-color: var(--accent); background: var(--accent-soft); }
+      .folder .ico, .fcard .ico { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linejoin: round; }
+      .folder .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; background: none; border: 0; text-align: left; padding: 0; color: inherit; }
+      .folder .count, .fcard .count { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .folder.active .count { color: inherit; }
+      .folder .menu { display: none; gap: 2px; }
+      .folder:hover .menu, .folder:focus-within .menu { display: flex; }
+      .icon-btn { width: 26px; height: 26px; border-radius: 6px; border: 0; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+      .icon-btn:hover { background: var(--panel); color: var(--fg); }
+      .icon-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .folder-edit { display: flex; gap: 6px; padding: 6px 4px; }
+      .folder-edit input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); }
+      .rail-hint { margin: 12px 6px 2px; font-size: 12px; color: var(--muted); }
+      main.content { min-width: 0; }
+      .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+      .toolbar h2 { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+      .toolbar h2 .count { font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-weight: 500; }
+      .search { height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); width: 240px; max-width: 100%; }
+      .folder-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 18px; }
+      .fcard { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--line); background: var(--panel); text-align: left; min-width: 0; color: inherit; }
+      .fcard:hover, .fcard.over { border-color: var(--accent); background: var(--accent-soft); }
+      .fcard .ico { stroke: var(--accent); width: 20px; height: 20px; }
+      .fcard .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+      .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+      .card[draggable="true"] { cursor: grab; }
+      .card:hover { box-shadow: var(--shadow); }
+      .card.dragging { opacity: 0.5; transform: scale(0.98); }
+      .poster { position: relative; aspect-ratio: 16 / 9; background: var(--panel-2); overflow: hidden; }
+      .poster img, .poster video { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .poster .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-family: var(--font-mono); font-size: 13px; }
+      .poster .dur { position: absolute; right: 10px; bottom: 10px; padding: 2px 8px; border-radius: 6px; background: rgba(14, 20, 32, 0.78); color: #fff; font-family: var(--font-mono); font-size: 12px; }
+      .poster .play { position: absolute; left: 10px; bottom: 10px; height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: rgba(14, 20, 32, 0.78); color: #fff; font-size: 12px; font-weight: 600; }
+      .card-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+      .card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+      .card-title h3 { margin: 0; font-size: 16px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+      .path, .msg { font-size: 13px; color: var(--muted); }
+      .path { font-family: var(--font-mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .msg { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+      .chip { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; background: var(--panel-2); font-size: 12px; font-weight: 600; color: var(--muted); }
+      .chip.st-rendered { background: var(--ok-soft); color: var(--ok); }
+      .chip.st-approved { background: var(--accent-soft); color: var(--accent); }
+      .chip.st-draft, .chip.st-in-progress { background: var(--warn-soft); color: var(--warn); }
+      .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+      .links { display: flex; gap: 10px; flex-wrap: wrap; }
+      .links a { color: var(--accent); font-weight: 600; font-size: 13px; text-decoration: none; }
+      .links a:hover { text-decoration: underline; }
+      .move, .status { height: 30px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); font-size: 13px; max-width: 160px; }
+      .empty { border: 1px dashed var(--line); border-radius: 14px; padding: 40px 20px; text-align: center; color: var(--muted); }
+      .empty strong { display: block; color: var(--fg); font-size: 16px; margin-bottom: 6px; }
+      .modal { position: fixed; inset: 0; background: rgba(8, 10, 15, 0.55); display: grid; place-items: center; padding: 16px; z-index: 20; }
+      .modal .box { width: min(560px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 20px; max-height: calc(100% - 32px); overflow: auto; }
+      .box h2 { margin: 0 0 10px; font-size: 18px; }
+      .box p { margin: 0 0 8px; color: var(--muted); }
+      .box textarea { width: 100%; min-height: 110px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); resize: vertical; }
+      .box .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+      .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); z-index: 30; max-width: calc(100% - 32px); }
+      [hidden] { display: none !important; }
+      @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <h1>Video library</h1>
+          <span class="sub" id="root-path"></span>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-scan" type="button" title="Rescan the directory">
+            <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+            Rescan
+          </button>
+          <button class="btn primary" id="btn-new-folder" type="button">
+            <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>
+            New folder
+          </button>
+        </div>
+      </header>
+      <div class="layout">
+        <aside class="rail">
+          <div class="rail-head"><h2>Folders</h2><span class="count" id="rail-count"></span></div>
+          <ul class="folders" id="folders"></ul>
+          <div id="folder-editor" hidden></div>
+          <p class="rail-hint">Drag a project onto a folder to move it. On touch screens, use "Move to" on the card. Placements are saved to library.json.</p>
+        </aside>
+        <main class="content">
+          <div class="toolbar">
+            <h2><span id="view-title">All projects</span><span class="count" id="view-count"></span></h2>
+            <input class="search" id="search" type="search" placeholder="Search projects" aria-label="Search projects" />
+          </div>
+          <div class="folder-cards" id="folder-cards" hidden></div>
+          <div class="grid" id="grid"></div>
+          <div class="empty" id="empty"><strong>Loading…</strong>Scanning the videos directory.</div>
+        </main>
+      </div>
+    </div>
+    <div id="modal-root"></div>
+    <div id="toast" class="toast" hidden></div>
+
+    <script>
+      (function () {
+        "use strict";
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const ICON_FOLDER = '<svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+        const ICON_ALL = '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>';
+        const ICON_PENCIL = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+        const ICON_TRASH = '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+        const ICON_NOTE = '<svg viewBox="0 0 24 24"><path d="M4 4h16v12l-4 4H4z"/><path d="M16 20v-4h4M8 9h8M8 13h5"/></svg>';
+        const STATUS = { draft: "Draft", "in-progress": "In progress", rendered: "Rendered", approved: "Approved", archived: "Archived" };
+        const state = { folders: [], projects: [], missing: [], root: "", view: "all", query: "", ready: false, dragId: null };
+
+        // ── api ──
+        async function api(method, url, body) {
+          const r = await fetch(url, { method, headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(data.error || r.statusText);
+          return data;
+        }
+        async function load(url = "/api/library", method = "GET") {
+          try {
+            const lib = await api(method, url);
+            state.folders = lib.folders;
+            state.projects = lib.projects;
+            state.missing = lib.missing || [];
+            state.root = lib.root;
+            state.ready = true;
+            render();
+          } catch (e) {
+            toast("Could not load the library: " + e.message);
+          }
+        }
+        async function act(fn, okMsg) {
+          try {
+            await fn();
+            await load();
+            if (okMsg) toast(okMsg);
+            return true;
+          } catch (e) {
+            toast(e.message);
+            return false;
+          }
+        }
+        const fmtBytes = (n) => (n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.round(n / 1e3) + " kB");
+        const folderName = (fid) => (state.folders.find((f) => f.id === fid) || {}).name;
+        const countIn = (fid) => state.projects.filter((p) => (fid === "all" ? true : fid === "root" ? !p.folderId : p.folderId === fid)).length;
+        const projStatus = (p) => (STATUS[p.status] ? p.status : p.derivedStatus || "draft");
+
+        // ── render ──
+        function render() {
+          $("root-path").textContent = state.root || "";
+          renderRail();
+          renderGrid();
+        }
+        function renderRail() {
+          const items = [{ id: "all", name: "All projects", icon: ICON_ALL, fixed: true }, { id: "root", name: "No folder", icon: ICON_FOLDER, fixed: true }, ...state.folders.map((f) => ({ ...f, icon: ICON_FOLDER }))];
+          $("folders").innerHTML = items
+            .map(
+              (f) => `
+            <li class="folder${state.view === f.id ? " active" : ""}" data-fid="${esc(f.id)}" ${f.id === "all" ? "" : 'data-drop="1"'}>
+              ${f.icon}
+              <button class="name" type="button" data-act="open" data-fid="${esc(f.id)}" title="${esc(f.name)}">${esc(f.name)}</button>
+              <span class="count">${countIn(f.id)}</span>
+              ${f.fixed ? "" : `<span class="menu">
+                <button class="icon-btn" type="button" data-act="rename" data-fid="${esc(f.id)}" aria-label="Rename ${esc(f.name)}">${ICON_PENCIL}</button>
+                <button class="icon-btn" type="button" data-act="delete" data-fid="${esc(f.id)}" aria-label="Delete ${esc(f.name)}">${ICON_TRASH}</button>
+              </span>`}
+            </li>`,
+            )
+            .join("");
+          $("rail-count").textContent = state.folders.length ? `${state.folders.length} folder${state.folders.length > 1 ? "s" : ""}` : "";
+        }
+        function renderGrid() {
+          const q = state.query.trim().toLowerCase();
+          const list = state.projects
+            .filter((p) => (state.view === "all" ? true : state.view === "root" ? !p.folderId : p.folderId === state.view))
+            .filter((p) => !q || [p.name, p.dir, p.message, p.flow, p.notes].some((s) => String(s || "").toLowerCase().includes(q)));
+          $("view-title").textContent = state.view === "all" ? "All projects" : state.view === "root" ? "No folder" : folderName(state.view) || "Folder";
+          $("view-count").textContent = state.ready ? `${list.length} project${list.length === 1 ? "" : "s"}` : "";
+          const fc = $("folder-cards");
+          if (state.view === "all" && state.folders.length) {
+            fc.hidden = false;
+            fc.innerHTML = state.folders.map((f) => `<button class="fcard" type="button" data-act="open" data-fid="${esc(f.id)}" data-drop="1">${ICON_FOLDER}<span class="name">${esc(f.name)}</span><span class="count">${countIn(f.id)}</span></button>`).join("");
+          } else {
+            fc.hidden = true;
+            fc.innerHTML = "";
+          }
+          $("grid").innerHTML = list.map(cardHtml).join("");
+          const empty = $("empty");
+          if (!state.ready) return;
+          if (list.length) {
+            empty.hidden = true;
+            return;
+          }
+          empty.hidden = false;
+          empty.innerHTML = q
+            ? "<strong>No project matches</strong>Try another search."
+            : state.view === "all"
+              ? `<strong>No projects found</strong>${esc(state.root)} has no HyperFrames project folders yet. Produce one with /motion-director produce, then click Rescan.`
+              : "<strong>Empty folder</strong>Drag projects here or use “Move to” on a card.";
+        }
+        function cardHtml(p) {
+          const opts = [`<option value="">No folder</option>`, ...state.folders.map((f) => `<option value="${esc(f.id)}"${p.folderId === f.id ? " selected" : ""}>${esc(f.name)}</option>`)].join("");
+          const st = projStatus(p);
+          const main = p.renders[0];
+          const media = (rel, dl) => `/media/${encodeURIComponent(p.dir)}/${rel.split("/").map(encodeURIComponent).join("/")}${dl ? "?download=1" : ""}`;
+          return `
+            <article class="card" data-id="${esc(p.dir)}" draggable="true">
+              <div class="poster" data-poster="${esc(p.dir)}">
+                ${p.poster ? `<img src="${media(p.poster)}" alt="" loading="lazy">` : `<div class="ph">${esc(p.aspect || "no render yet")}</div>`}
+                ${p.length ? `<span class="dur">${esc(p.length)}</span>` : ""}
+                ${main ? `<button class="play" type="button" data-act="play" data-id="${esc(p.dir)}" data-src="${media(main.path)}">▶ Play</button>` : ""}
+              </div>
+              <div class="card-body">
+                <div class="card-title">
+                  <h3>${esc(p.name)}</h3>
+                  <span style="display:flex;gap:2px;flex:none">
+                    <button class="icon-btn" type="button" data-act="notes" data-id="${esc(p.dir)}" aria-label="Notes">${ICON_NOTE}</button>
+                  </span>
+                </div>
+                <div class="path" title="${esc(p.dir)}">${esc(p.dir)}/${main ? esc(main.path) : ""}</div>
+                ${p.message ? `<div class="msg">${esc(p.message)}</div>` : ""}
+                ${p.notes ? `<div class="msg" style="color:var(--fg)">${esc(p.notes)}</div>` : ""}
+                <div class="meta">
+                  <span class="chip st-${st}">${STATUS[st]}</span>
+                  ${p.flow ? `<span class="chip">${esc(p.flow)}</span>` : ""}
+                  ${p.aspect ? `<span class="chip">${esc(p.aspect)}</span>` : ""}
+                  ${main ? `<span class="chip">${fmtBytes(main.size)}</span>` : ""}
+                  ${p.folderId && state.view === "all" ? `<span class="chip">${esc(folderName(p.folderId) || "")}</span>` : ""}
+                </div>
+                <div class="card-foot">
+                  <div class="links">
+                    ${main ? `<a href="${media(main.path, true)}">Download MP4</a>` : ""}
+                    ${p.sheet ? `<a href="${media(p.sheet)}" target="_blank" rel="noopener">Contact sheet</a>` : ""}
+                    ${p.poster ? `<a href="${media(p.poster)}" target="_blank" rel="noopener">Poster</a>` : ""}
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    <select class="status" data-status="${esc(p.dir)}" aria-label="Status">${Object.entries(STATUS).map(([k, l]) => `<option value="${k}"${st === k ? " selected" : ""}>${l}</option>`).join("")}</select>
+                    <select class="move" data-move="${esc(p.dir)}" aria-label="Move to">${opts}</select>
+                  </div>
+                </div>
+              </div>
+            </article>`;
+        }
+
+        // ── interactions ──
+        document.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-act]");
+          if (!b) return;
+          const act = b.dataset.act;
+          if (act === "open") {
+            state.view = b.dataset.fid;
+            render();
+          } else if (act === "rename") openFolderEditor(b.dataset.fid);
+          else if (act === "delete")
+            confirmBox("Delete folder", `“${esc(folderName(b.dataset.fid))}” will be deleted. Its ${countIn(b.dataset.fid)} project(s) go back to “No folder”; nothing on disk changes.`, "Delete folder", () => act_(`/api/folders/${b.dataset.fid}`, "DELETE", null, "Folder deleted"));
+          else if (act === "notes") openNotes(state.projects.find((p) => p.dir === b.dataset.id));
+          else if (act === "play") {
+            const box = b.closest(".poster");
+            box.innerHTML = `<video src="${b.dataset.src}" controls autoplay playsinline></video>`;
+          }
+        });
+        const act_ = (url, method, body, msg) => act(() => api(method, url, body), msg);
+        document.addEventListener("change", (e) => {
+          const mv = e.target.closest("[data-move]");
+          if (mv) return moveProject(mv.dataset.move, mv.value || null);
+          const st = e.target.closest("[data-status]");
+          if (st) act_(`/api/projects/${encodeURIComponent(st.dataset.status)}`, "PATCH", { status: st.value }, "Status updated");
+        });
+        function moveProject(dir, folderId) {
+          const p = state.projects.find((x) => x.dir === dir);
+          if (!p || (p.folderId || null) === (folderId || null)) return;
+          const f = state.folders.find((x) => x.id === folderId);
+          act_(`/api/projects/${encodeURIComponent(dir)}`, "PATCH", { folderId }, f ? `Moved to ${f.name}` : "Moved to No folder");
+        }
+        $("search").addEventListener("input", (e) => {
+          state.query = e.target.value;
+          renderGrid();
+        });
+        $("btn-new-folder").addEventListener("click", () => openFolderEditor(null));
+        $("btn-scan").addEventListener("click", () => load("/api/scan", "POST").then(() => toast("Rescanned")));
+
+        // drag and drop
+        document.addEventListener("dragstart", (e) => {
+          const card = e.target.closest(".card[draggable]");
+          if (!card) return;
+          state.dragId = card.dataset.id;
+          card.classList.add("dragging");
+          try {
+            e.dataTransfer.setData("text/plain", card.dataset.id);
+            e.dataTransfer.effectAllowed = "move";
+          } catch (err) {}
+        });
+        document.addEventListener("dragend", (e) => {
+          const card = e.target.closest(".card");
+          if (card) card.classList.remove("dragging");
+          state.dragId = null;
+          document.querySelectorAll(".over").forEach((el) => el.classList.remove("over"));
+        });
+        document.addEventListener("dragover", (e) => {
+          const t = e.target.closest("[data-drop]");
+          if (!t || !state.dragId) return;
+          e.preventDefault();
+          try {
+            e.dataTransfer.dropEffect = "move";
+          } catch (err) {}
+          t.classList.add("over");
+        });
+        document.addEventListener("dragleave", (e) => {
+          const t = e.target.closest("[data-drop]");
+          if (t && !t.contains(e.relatedTarget)) t.classList.remove("over");
+        });
+        document.addEventListener("drop", (e) => {
+          const t = e.target.closest("[data-drop]");
+          if (!t) return;
+          e.preventDefault();
+          t.classList.remove("over");
+          let id = state.dragId;
+          if (!id) {
+            try {
+              id = e.dataTransfer.getData("text/plain");
+            } catch (err) {}
+          }
+          if (!id) return;
+          moveProject(id, t.dataset.fid === "root" ? null : t.dataset.fid);
+        });
+
+        // folder editor
+        function openFolderEditor(fid) {
+          const box = $("folder-editor");
+          box.hidden = false;
+          box.innerHTML = `<form class="folder-edit" id="folder-form"><input id="folder-name" type="text" maxlength="60" placeholder="Folder name" value="${esc(fid ? folderName(fid) : "")}" required><button class="btn sm primary" type="submit">${fid ? "Save" : "Create"}</button><button class="btn sm ghost" type="button" id="folder-cancel">Cancel</button></form>`;
+          const input = $("folder-name");
+          input.focus();
+          input.select();
+          $("folder-cancel").addEventListener("click", closeFolderEditor);
+          $("folder-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const name = input.value.trim();
+            if (!name) return;
+            const ok = fid ? await act_(`/api/folders/${fid}`, "PATCH", { name }, "Folder renamed") : await act_("/api/folders", "POST", { name }, "Folder created");
+            if (ok) closeFolderEditor();
+          });
+        }
+        function closeFolderEditor() {
+          const box = $("folder-editor");
+          box.hidden = true;
+          box.innerHTML = "";
+        }
+        function modal(html) {
+          const root = $("modal-root");
+          root.innerHTML = `<div class="modal" id="modal"><div class="box" role="dialog" aria-modal="true">${html}</div></div>`;
+          const close = () => (root.innerHTML = "");
+          root.querySelector("#modal").addEventListener("click", (e) => e.target.id === "modal" && close());
+          root.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", close));
+          return close;
+        }
+        function confirmBox(title, text, label, onOk) {
+          const close = modal(`<h2>${esc(title)}</h2><p>${text}</p><div class="row"><button class="btn" type="button" data-close>Cancel</button><button class="btn danger" type="button" id="confirm-ok">${esc(label)}</button></div>`);
+          $("confirm-ok").addEventListener("click", async () => {
+            await onOk();
+            close();
+          });
+        }
+        function openNotes(p) {
+          const close = modal(`<h2>Notes · ${esc(p.name)}</h2><p>Kept in library.json, never inside the project folder.</p><textarea id="notes" maxlength="2000">${esc(p.notes || "")}</textarea><div class="row"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="button" id="notes-ok">Save</button></div>`);
+          $("notes").focus();
+          $("notes-ok").addEventListener("click", async () => {
+            if (await act_(`/api/projects/${encodeURIComponent(p.dir)}`, "PATCH", { notes: $("notes").value.trim() }, "Notes saved")) close();
+          });
+        }
+        let toastTimer = null;
+        function toast(msg) {
+          const t = $("toast");
+          t.textContent = msg;
+          t.hidden = false;
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => (t.hidden = true), 2600);
+        }
+        render();
+        load();
+      })();
+    </script>
+  </body>
+</html>

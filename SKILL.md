@@ -16,7 +16,8 @@ the house patterns, the scripts and the gates.
 ## Orchestrator
 
 1. **Classify** the request with [reference/routing-matrix.md](reference/routing-matrix.md):
-   a new video, one stage of a video (research, concept, character, build, score, verify), or a fix.
+   a new video, one stage of a video (research, concept, character, build, score, verify), a fix, or the
+   library (organizing what was already produced).
 2. **Default route:** a new video always runs `produce` (the full chain). A partial request runs only its
    workflow, reading the artifacts earlier stages left in the project folder.
 3. **Load only the selected contract** (`workflows/<cmd>/SKILL.md`) and the references it links.
@@ -35,6 +36,7 @@ Invocation: `/motion-director <cmd>`. If subcommands are not parsed, read `<cmd>
 | `build` | [workflows/build/SKILL.md](workflows/build/SKILL.md) | writing or changing compositions |
 | `score` | [workflows/score/SKILL.md](workflows/score/SKILL.md) | music and sound marks cut to picture |
 | `verify` | [workflows/verify/SKILL.md](workflows/verify/SKILL.md) | gates, render, frames, loudness, report |
+| `library` | [workflows/library/SKILL.md](workflows/library/SKILL.md) | browse and organize the produced videos into folders |
 
 No flat alias skills. Manifest: [template.json](template.json).
 
